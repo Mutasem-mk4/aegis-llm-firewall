@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLM Firewall | CISO Command Center</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cyber: '#0f172a',
+                        neon: '#10b981',
+                        alert: '#ef4444'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #020617; color: #e2e8f0; font-family: 'Inter', sans-serif; }
+        .glass-panel { background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(10px); border: 1px solid #1e293b; }
+        .neon-glow { text-shadow: 0 0 10px #10b981; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- LOGIN SCREEN -->
+    <div id="login-screen" class="glass-panel p-8 rounded-2xl shadow-2xl w-full max-w-md border-t-4 border-neon">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-white neon-glow mb-2">LLM FIREWALL</h1>
+            <p class="text-slate-400 text-sm tracking-widest uppercase">CISO Zero-Trust Portal</p>
+        </div>
+        <form id="login-form" class="space-y-6">
+            <div>
+                <label class="block text-sm font-medium text-slate-400 mb-1">CISO ID</label>
+                <input type="text" id="username" class="w-full bg-slate-900 border border-slate-700 rounded p-3 text-white focus:outline-none focus:border-neon transition" placeholder="admin" required>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-400 mb-1">Master Password</label>
+                <input type="password" id="password" class="w-full bg-slate-900 border border-slate-700 rounded p-3 text-white focus:outline-none focus:border-neon transition" placeholder="••••••••" required>
+            </div>
+            <p id="login-error" class="text-alert text-sm hidden">Access Denied. Invalid credentials.</p>
+            <button type="submit" class="w-full bg-neon text-cyber font-bold py-3 rounded hover:bg-emerald-400 transition transform hover:scale-105 shadow-lg shadow-emerald-900/50">
+                INITIATE SECURE LINK
+            </button>
+        </form>
+    </div>
+
+    <!-- MAIN DASHBOARD SCREEN (Hidden by default) -->
+    <div id="dashboard-screen" class="hidden w-full max-w-7xl h-[90vh] flex flex-col gap-6">
+        
+        <!-- Header -->
+        <header class="glass-panel rounded-xl p-4 flex justify-between items-center border-t-2 border-neon">
+            <div>
+                <h1 class="text-2xl font-bold text-white tracking-widest"><span class="text-neon border-b border-neon">FIREWALL</span> NEXUS</h1>
+                <p class="text-xs text-slate-400 mt-1">Live AI Proxy Monitoring • Status: <span class="text-neon font-bold">ONLINE</span></p>
+            </div>
+            <div class="flex items-center gap-4">
+                <span class="text-sm bg-slate-800 py-1 px-3 rounded-full text-slate-300 border border-slate-700">Role: Master CISO</span>
+                <button id="logout-btn" class="text-alert hover:text-red-400 border border-alert/30 hover:bg-alert/10 px-4 py-2 rounded text-sm transition">Lock Terminals (Logout)</button>
+            </div>
+        </header>
+
+        <!-- Main Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1 min-h-0">
+            
+            <!-- Left Column: Metrics & Graph -->
+            <div class="lg:col-span-2 flex flex-col gap-6">
+                <!-- Numbers Row -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="glass-panel p-4 rounded-xl flex flex-col justify-center">
+                        <p class="text-slate-400 text-[10px] uppercase tracking-wider mb-1">Total Requests</p>
+                        <h2 id="metric-total" class="text-2xl font-black text-white">0</h2>
+                    </div>
+                    <div class="glass-panel p-4 rounded-xl flex flex-col justify-center border-b-2 border-alert">
+                        <p class="text-slate-400 text-[10px] uppercase tracking-wider mb-1">Threats Blocked</p>
+                        <h2 id="metric-blocked" class="text-2xl font-black text-alert">0</h2>
+                    </div>
+                    <div class="glass-panel p-4 rounded-xl flex flex-col justify-center border-b-2 border-blue-500">
+                        <p class="text-slate-400 text-[10px] uppercase tracking-wider mb-1">Tokens Processed</p>
+                        <h2 id="metric-tokens" class="text-2xl font-black text-blue-400">0</h2>
+                    </div>
+                    <div class="glass-panel p-4 rounded-xl flex flex-col justify-center border-b-2 border-yellow-500">
+                        <p class="text-slate-400 text-[10px] uppercase tracking-wider mb-1">Total Burn (USD)</p>
+                        <h2 id="metric-cost" class="text-2xl font-black text-yellow-400">$0.00</h2>
+                    </div>
+                </div>
+                
+                <!-- Chart Panel -->
+                <div class="glass-panel p-6 rounded-xl flex-1 relative">
+                    <h3 class="text-neon font-bold text-sm tracking-widest mb-4">TRAFFIC ANALYSIS</h3>
+                    <div class="absolute inset-0 top-16 bottom-6 left-6 right-6">
+                        <canvas id="trafficChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Policy Control -->
+            <div class="glass-panel p-6 rounded-xl flex flex-col h-full border-r-2 border-neon overflow-hidden">
+                <h3 class="text-neon font-bold text-sm tracking-widest mb-4">DYNAMIC POLICY ENGINE</h3>
+                
+                <div class="mb-4">
+                    <label class="block text-slate-400 text-xs mb-1">Select Tenant</label>
+                    <select id="tenant-select" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white outline-none">
+                        <option value="">Loading...</option>
+                    </select>
+                </div>
+
+                <div class="bg-gray-900/50 p-4 rounded-lg border border-slate-800 mb-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm font-medium">Data Loss Prevention (DLP)</span>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="pii-toggle" class="sr-only peer">
+                            <div class="w-11 h-6 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-neon shadow-[0_0_10px_rgba(16,185,129,0.3)]"></div>
+                        </label>
+                    </div>
+                    <p class="text-xs text-slate-500">Auto-masks PII (Emails, Credit Cards) via Microsoft Presidio & Vault before hitting LLMs.</p>
+                </div>
+
+                <div class="flex-1 flex flex-col min-h-0">
+                    <span class="text-sm font-medium mb-2">Toxicity Keywords (Live Cache Sync)</span>
+                    <form id="add-word-form" class="flex gap-2 mb-3">
+                        <input type="text" id="new-word" class="flex-1 bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm" placeholder="e.g. hack, bypass">
+                        <button type="submit" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-2 rounded text-sm transition">+</button>
+                    </form>
+                    <div id="blocked-words-list" class="flex-1 overflow-y-auto bg-slate-900/50 rounded border border-slate-800 p-2 flex flex-wrap gap-2 content-start">
+                        <!-- Badges injected here -->
+                    </div>
+                </div>
+
+                <button id="save-policy-btn" class="mt-4 w-full bg-slate-800 text-neon font-bold py-3 rounded border border-neon/50 hover:bg-neon hover:text-cyber transition shadow-[0_0_15px_rgba(16,185,129,0.2)]">
+                    DEPLOY POLICY & CLEAR REDIS
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success Toast (Hidden) -->
+    <div id="toast" class="fixed bottom-4 right-4 bg-neon text-cyber font-bold px-6 py-3 rounded shadow-lg transform translate-y-20 opacity-0 transition duration-300">
+        Policy successfully deployed to live Firewall!
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

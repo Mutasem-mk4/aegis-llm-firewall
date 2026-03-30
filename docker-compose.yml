@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  api:
+    build: .
+    container_name: llm_firewall_api
+    ports:
+      - "8000:8000"
+    environment:
+      # Inject Docker networking hostnames into our application config
+      - REDIS_URL=redis://redis:6379/0
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@db:5432/llm_firewall
+    depends_on:
+      - redis
+      - db
+    # volumes:
+    #  - .:/app # Uncomment for local development with Live-Reloading
+
+  redis:
+    image: "redis:alpine"
+    container_name: llm_firewall_redis
+    ports:
+      - "6379:6379"
+    restart: always
+
+  db:
+    image: "postgres:15-alpine"
+    container_name: llm_firewall_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: llm_firewall
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: always
+
+volumes:
+  # Persistent volume so the AuditLog and Policies Database survives restarts
+  postgres_data:

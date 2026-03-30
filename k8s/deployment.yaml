@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llm-firewall-web
+  namespace: aegis-security
+  labels:
+    app: firewall-gateway
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: firewall-gateway
+  template:
+    metadata:
+      labels:
+        app: firewall-gateway
+    spec:
+      containers:
+      - name: gateway
+        image: aegisfirewall/gateway:latest
+        ports:
+        - containerPort: 8000
+        envFrom:
+        - secretRef:
+            name: aegis-db-secrets
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "500m"
+          limits:
+            memory: "1Gi"
+            cpu: "1000m"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llm-firewall-inference
+  namespace: aegis-security
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: inference-engine
+  template:
+    metadata:
+      labels:
+        app: inference-engine
+    spec:
+      containers:
+      - name: inference
+        image: aegisfirewall/inference:latest
+        ports:
+        - containerPort: 8001
+        resources:
+          requests:
+            memory: "2Gi"   # HuggingFace requires dedicated RAM
+            cpu: "2000m"
+          limits:
+            memory: "4Gi"
+            cpu: "4000m"

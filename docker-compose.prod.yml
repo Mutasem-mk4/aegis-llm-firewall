@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  web:
+    build: .
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      - REDIS_URL=redis://redis:6379/0
+      - SECRET_KEY=${SECRET_KEY}
+      - INFERENCE_API_URL=http://inference:8001/v1/detect
+    depends_on:
+      - db
+      - redis
+      - inference
+    restart: always
+
+  inference:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    command: uvicorn app.inference.main:app --host 0.0.0.0 --port 8001 --workers 1
+    restart: always
+
+
+  db:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-admin}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-secure_pass_123}
+      - POSTGRES_DB=${POSTGRES_DB:-firewalldb}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: always
+
+  redis:
+    image: redis:7-alpine
+    restart: always
+
+  # Enterprise NGINX Reverse Proxy for SSL/TLS Termination
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d
+      - ./certbot/conf:/etc/letsencrypt
+      - ./certbot/www:/var/www/certbot
+    depends_on:
+      - web
+    restart: always
+
+volumes:
+  postgres_data:

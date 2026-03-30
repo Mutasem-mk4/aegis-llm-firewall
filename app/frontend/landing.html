@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aegis Firewall | Stop Shadow AI Leaks</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .grid-bg {
+            background-size: 40px 40px;
+            background-image: linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+        }
+        .glow-text {
+            text-shadow: 0 0 40px rgba(16, 185, 129, 0.5);
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-white min-h-screen relative overflow-x-hidden selection:bg-emerald-500 selection:text-white">
+    <!-- Grid Background -->
+    <div class="absolute inset-0 grid-bg pointer-events-none opacity-20 z-0"></div>
+
+    <!-- Navigation -->
+    <nav class="relative z-10 flex justify-between items-center px-8 lg:px-24 py-6 border-b border-white/10 bg-slate-950/80 backdrop-blur-md">
+        <div class="text-2xl font-black tracking-tight text-white flex items-center gap-2">
+            <svg class="w-8 h-8 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+            Aegis<span class="text-emerald-500">FW.</span>
+        </div>
+        <div class="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-300">
+            <a href="#features" class="hover:text-emerald-400 transition">Features</a>
+            <a href="#technology" class="hover:text-emerald-400 transition">Technology</a>
+            <a href="#pricing" class="hover:text-emerald-400 transition">Pricing</a>
+        </div>
+        <a href="mailto:sales@aegisfirewall.io" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-6 py-2.5 rounded-full font-bold transition shadow-[0_0_20px_rgba(16,185,129,0.4)]">Book Demo</a>
+    </nav>
+
+    <!-- Hero Section -->
+    <main class="relative z-10 flex flex-col items-center justify-center pt-32 pb-24 px-6 text-center">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold tracking-wider uppercase mb-8">
+            <span class="relative flex h-2 w-2">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+            </span>
+            Enterprise Grade LLM Security
+        </div>
+        
+        <h1 class="text-5xl md:text-7xl font-black tracking-tight mb-8 leading-tight">
+            Stop Shadow AI Leaks.<br>
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400 glow-text">Instantly.</span>
+        </h1>
+        
+        <p class="text-lg md:text-xl text-slate-400 max-w-3xl mb-12 font-medium">
+            Your employees are posting proprietary source code, patient data, and SSNs to ChatGPT. AegisFW intercepts, tokenizes, and blocks threats in <span class="text-white font-bold">40ms</span> without disrupting developer velocity.
+        </p>
+
+        <div class="flex flex-col sm:flex-row gap-4">
+            <button class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-8 py-4 rounded-xl font-bold text-lg transition shadow-[0_0_30px_rgba(16,185,129,0.4)] flex items-center justify-center gap-2">
+                Deploy On-Premise
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+            </button>
+            <button class="bg-white/5 hover:bg-white/10 border border-white/10 text-white px-8 py-4 rounded-xl font-bold text-lg transition flex items-center justify-center gap-2">
+                View GitHub Docs
+            </button>
+        </div>
+
+        <!-- Terminal Concept UI -->
+        <div class="mt-20 w-full max-w-4xl bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden text-left p-0">
+            <div class="bg-slate-800/50 px-4 py-3 flex items-center gap-2 border-b border-slate-700/50">
+                <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                <span class="text-xs text-slate-400 ml-4 font-mono">aegisfw-gateway-intercept</span>
+            </div>
+            <div class="p-6 font-mono text-sm">
+                <div class="mb-4 text-emerald-400">$ tail -f /var/log/aegis/intercept.log</div>
+                <div class="text-slate-300">
+                    <span class="text-slate-500">[10:42:01] [REQUEST]</span> POST /v1/chat/completions (User: eng-team)<br>
+                    <span class="text-slate-500">[10:42:01] [PII_VAULT]</span> Detected 1 Credit Card. <span class="text-yellow-400">Masking to [CREDIT_CARD_1]...</span><br>
+                    <span class="text-slate-500">[10:42:01] [SEMANTIC_ML]</span> Intent Confidence: 0.12 (SAFE)<br>
+                    <span class="text-slate-500">[10:42:01] [ROUTER]</span> Forwarding to api.openai.com [Latency: 41ms]
+                </div>
+                <div class="mt-6 text-slate-300 border-t border-slate-800 pt-6">
+                    <span class="text-slate-500">[10:45:12] [REQUEST]</span> POST /v1/chat/completions (User: red-team)<br>
+                    <span class="text-slate-500">[10:45:12] [SEMANTIC_ML]</span> Intent Confidence: 0.98 <span class="text-red-400 font-bold">(PROMPT_INJECTION)</span><br>
+                    <span class="text-slate-500">[10:45:12] [GATEWAY]</span> <span class="bg-red-500/20 text-red-400 px-1">CONNECTION DROPPED. CISO ALERTED.</span>
+                </div>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
