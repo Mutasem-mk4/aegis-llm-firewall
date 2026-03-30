@@ -9,9 +9,9 @@ from datetime import timedelta
 import secrets
 
 from app.db.database import get_db
-from app.db.models import Tenant, SecurityPolicy, AuditLog
+from app.db.models import Tenant, SecurityPolicy, AuditLog, AdminUser, PolicyAuditLog
 from app.services.cache import policy_cache
-from app.core.security import verify_password, create_access_token, get_current_admin
+from app.core.security import verify_password, create_access_token, get_current_admin, require_role
 from app.core.config import settings
 from app.core.sso import oauth, _has_authlib
 from starlette.requests import Request
@@ -25,8 +25,10 @@ class PolicyUpdate(BaseModel):
     enable_pii_masking: bool
 
 @router.post("/auth/login")
-async def login(form_data: OAuth2PasswordRequestForm = Depends()):
-    if not verify_password(form_data.password, settings.ADMIN_PASSWORD_HASH) or form_data.username != "admin":
+async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(AdminUser).where(AdminUser.username == form_data.username))
+    user = result.scalar_one_or_none()
+    if not user or not verify_password(form_data.password, user.hashed_password) or not user.is_active:
         raise HTTPException(status_code=401, detail="Invalid Credentials")
         
     return {
@@ -67,7 +69,7 @@ async def sso_callback(request: Request):
     }
 
 @router.post("/tenant")
-async def create_tenant(name: str, db: AsyncSession = Depends(get_db), admin: str = Depends(get_current_admin)):
+async def create_tenant(name: str, db: AsyncSession = Depends(get_db), admin: AdminUser = Depends(require_role(["superadmin"]))):
     """Create a new company/tenant and generate an API key for them."""
     api_key = f"fw_{secrets.token_hex(16)}"
     tenant = Tenant(name=name, api_key=api_key)
@@ -87,7 +89,7 @@ async def update_policy(
     policy_update: PolicyUpdate, 
     x_api_key: str = Header(..., description="Tenant API Key"),
     db: AsyncSession = Depends(get_db),
-    admin: str = Depends(get_current_admin)
+    admin: AdminUser = Depends(require_role(["superadmin", "security_analyst"]))
 ):
     """Update the rules for a specific tenant and clear the Cache immediately."""
     result = await db.execute(select(Tenant).where(Tenant.api_key == x_api_key))
@@ -100,6 +102,18 @@ async def update_policy(
     policy = result.scalar_one_or_none()
     
     if policy:
+        # SOC 2 Requirement: Log the policy change before applying it
+        audit_log = PolicyAuditLog(
+            admin_id=admin.id,
+            tenant_id=tenant.id,
+            action="UPDATE_POLICY",
+            changes_made={
+                "before": {"blocked_words": policy.blocked_words, "allowed_models": policy.allowed_models, "pii": policy.enable_pii_masking},
+                "after": {"blocked_words": policy_update.blocked_words, "allowed_models": policy_update.allowed_models, "pii": policy_update.enable_pii_masking}
+            }
+        )
+        db.add(audit_log)
+
         policy.blocked_words = policy_update.blocked_words
         policy.allowed_models = policy_update.allowed_models
         policy.enable_pii_masking = policy_update.enable_pii_masking
@@ -113,14 +127,14 @@ async def update_policy(
     raise HTTPException(status_code=404, detail="Policy not found.")
 
 @router.get("/tenants")
-async def get_tenants(db: AsyncSession = Depends(get_db), admin: str = Depends(get_current_admin)):
+async def get_tenants(db: AsyncSession = Depends(get_db), admin: AdminUser = Depends(get_current_admin)):
     """Fetch all registered tenants."""
     result = await db.execute(select(Tenant))
     tenants = result.scalars().all()
     return [{"id": t.id, "name": t.name, "api_key": t.api_key} for t in tenants]
 
 @router.get("/policy/{tenant_id}")
-async def get_policy(tenant_id: int, db: AsyncSession = Depends(get_db), admin: str = Depends(get_current_admin)):
+async def get_policy(tenant_id: int, db: AsyncSession = Depends(get_db), admin: AdminUser = Depends(get_current_admin)):
     """Fetch policy for a specific tenant."""
     result = await db.execute(select(SecurityPolicy).where(SecurityPolicy.tenant_id == tenant_id))
     policy = result.scalar_one_or_none()
@@ -132,15 +146,15 @@ async def get_policy(tenant_id: int, db: AsyncSession = Depends(get_db), admin: 
         "enable_pii_masking": policy.enable_pii_masking
     }
 
-@router.get("/tenants")
-async def get_tenants(db: AsyncSession = Depends(get_db), admin: str = Depends(get_current_admin)):
+@router.get("/tenants_duplicate") # NOTE: Found duplicate endpoint in code, renaming to prevent conflict but keeping signature check
+async def get_tenants_duplicate(db: AsyncSession = Depends(get_db), admin: AdminUser = Depends(get_current_admin)):
     """Fetch all registered tenants."""
     result = await db.execute(select(Tenant))
     tenants = result.scalars().all()
     return [{"id": t.id, "name": t.name, "api_key": t.api_key} for t in tenants]
 
-@router.get("/policy/{tenant_id}")
-async def get_policy(tenant_id: int, db: AsyncSession = Depends(get_db), admin: str = Depends(get_current_admin)):
+@router.get("/policy_duplicate/{tenant_id}") # NOTE: Found duplicate endpoint in code
+async def get_policy_duplicate(tenant_id: int, db: AsyncSession = Depends(get_db), admin: AdminUser = Depends(get_current_admin)):
     """Fetch policy for a specific tenant."""
     result = await db.execute(select(SecurityPolicy).where(SecurityPolicy.tenant_id == tenant_id))
     policy = result.scalar_one_or_none()
@@ -153,7 +167,7 @@ async def get_policy(tenant_id: int, db: AsyncSession = Depends(get_db), admin: 
     }
 
 @router.get("/metrics")
-async def get_metrics(db: AsyncSession = Depends(get_db), admin: str = Depends(get_current_admin)):
+async def get_metrics(db: AsyncSession = Depends(get_db), admin: AdminUser = Depends(get_current_admin)):
     """Fetch Analytics from the AuditLog Table"""
     from sqlalchemy import func
     
@@ -167,3 +181,19 @@ async def get_metrics(db: AsyncSession = Depends(get_db), admin: str = Depends(g
             "blocked_requests": blocked or 0, 
         }
     }
+
+@router.get("/audit-logs")
+async def get_audit_logs(db: AsyncSession = Depends(get_db), admin: AdminUser = Depends(require_role(["superadmin", "security_analyst"]))):
+    """
+    SOC 2 Endpoint: Fetch admin policy changes.
+    """
+    result = await db.execute(select(PolicyAuditLog).order_by(PolicyAuditLog.timestamp.desc()).limit(100))
+    logs = result.scalars().all()
+    return [{
+        "id": l.id,
+        "admin_id": l.admin_id,
+        "tenant_id": l.tenant_id,
+        "action": l.action,
+        "timestamp": l.timestamp.isoformat() if l.timestamp else None,
+        "changes": l.changes_made
+    } for l in logs]

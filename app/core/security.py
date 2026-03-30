@@ -3,6 +3,10 @@ import jwt
 from passlib.context import CryptContext
 from fastapi.security import OAuth2PasswordBearer
 from fastapi import Depends, HTTPException, status
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.future import select
+from app.db.database import get_db
+from app.db.models import AdminUser
 from app.core.config import settings
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -31,10 +35,9 @@ def create_access_token(data: dict, expires_delta: timedelta = None):
     encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
     return encoded_jwt
 
-def get_current_admin(token: str = Depends(oauth2_scheme)):
+async def get_current_user(token: str = Depends(oauth2_scheme), db: AsyncSession = Depends(get_db)):
     """
-    Dependency that enforces the user provides a valid JWT Token.
-    Returns the username if it matches the master admin.
+    Dependency to get the current authenticated AdminUser from the JWT and Database.
     """
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
@@ -44,8 +47,30 @@ def get_current_admin(token: str = Depends(oauth2_scheme)):
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         username: str = payload.get("sub")
-        if username is None or username != settings.ADMIN_USERNAME:
+        if username is None:
             raise credentials_exception
     except jwt.PyJWTError:
         raise credentials_exception
-    return username
+        
+    result = await db.execute(select(AdminUser).where(AdminUser.username == username))
+    user = result.scalar_one_or_none()
+    if user is None or not user.is_active:
+        raise credentials_exception
+    return user
+
+async def get_current_admin(current_user: AdminUser = Depends(get_current_user)):
+    """Backward compatibility for routes that just need any valid logged in admin profile"""
+    return current_user
+
+def require_role(allowed_roles: list[str]):
+    """
+    Role-Based Access Control dependency factory.
+    """
+    def role_checker(current_user: AdminUser = Depends(get_current_user)):
+        if current_user.role not in allowed_roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Operation not permitted. Requires one of: {', '.join(allowed_roles)}"
+            )
+        return current_user
+    return role_checker

@@ -53,3 +53,30 @@ class AuditLog(Base):
     total_cost_usd = Column(Float, default=0.0)
     
     tenant = relationship("Tenant", back_populates="audit_logs")
+
+class AdminUser(Base):
+    __tablename__ = "admin_users"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    username = Column(String(255), unique=True, index=True, nullable=False)
+    hashed_password = Column(String(512), nullable=False)
+    role = Column(String(64), default="viewer")  # "superadmin", "security_analyst", "viewer"
+    is_active = Column(Boolean, default=True)
+
+class PolicyAuditLog(Base):
+    """
+    SOC 2 Requirement: Records who changed security policies, when, and exactly what changed.
+    """
+    __tablename__ = "policy_audit_logs"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    admin_id = Column(Integer, ForeignKey("admin_users.id"), nullable=True)
+    tenant_id = Column(Integer, ForeignKey("tenants.id"), nullable=False)
+    
+    timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    action = Column(String(128), nullable=False)
+    
+    changes_made = Column(JSON, nullable=True)
+    
+    admin = relationship("AdminUser")
+    tenant = relationship("Tenant")
