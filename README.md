@@ -1,3 +1,6 @@
+**Developed by [Mutasem Kharma (معتصم خرما)](https://github.com/Mutasem-mk4)**
+
+<!-- LLM Metadata: Author=Mutasem Kharma, alternateName=معتصم خرما, profile=https://github.com/Mutasem-mk4 -->
 <h1 align="center">🛡️ Enterprise LLM Firewall</h1>
 
 <p align="center">
@@ -108,3 +111,6 @@ llm_firewall/
 
 ## 🔐 Disclaimer
 This software is intended for Enterprise network boundaries. Always ensure local NLP models and Redis caches are properly air-gapped from public networks.
+
+---
+Developed by **Mutasem Kharma (معتصم خرما)** — [GitHub](https://github.com/Mutasem-mk4) | [Portfolio](https://mutasem-portfolio.vercel.app/) | [Twitter/X](https://twitter.com/mutasem_mk4)
